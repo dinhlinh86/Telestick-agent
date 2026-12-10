@@ -7,6 +7,12 @@ from telestick_agent.tools import send_sticker
 
 
 class TestTools(unittest.TestCase):
+    def test_exact_id_never_falls_back_to_emoji(self):
+        with patch.dict('os.environ', {'TELEGRAM_BOT_TOKEN': 'test'}), patch('telestick_agent.tools._load_catalog', return_value=[{'file_id': 'wrong', 'file_unique_id': 'other', 'emoji': 'x'}]), patch('telestick_agent.tools._send') as send:
+            result = json.loads(send_sticker({'file_unique_id': 'missing', 'emoji': 'x', 'chat_id': '123'}))
+            self.assertFalse(result['success'])
+            send.assert_not_called()
+
     def test_send_by_emoji(self):
         import tempfile
         with tempfile.TemporaryDirectory() as td:
