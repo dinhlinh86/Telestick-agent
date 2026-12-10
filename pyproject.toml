@@ -1,0 +1,9 @@
+[project]
+name = "telestick-agent"
+version = "1.0.0"
+description = "Low-token Telegram sticker sender plugin for Hermes Agent"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+
+[project.entry-points."hermes_agent.plugins"]
+telestick-agent = "telestick_agent:register"

@@ -1,0 +1,23 @@
+name: telestick-agent
+version: 1.0.0
+description: Send saved Telegram stickers with low token overhead.
+author: dinhlinh86
+license: MIT
+tags:
+  - telegram
+  - stickers
+  - messaging
+provides_tools:
+  - telegram_send_sticker
+  - telegram_send_sticker_batch
+requires_env:
+  - TELEGRAM_BOT_TOKEN
+config_schema:
+  catalog_path:
+    type: str
+    default: ~/.hermes/data/telegram-stickers.json
+    description: JSON catalog of saved Telegram stickers
+  default_chat_id:
+    type: str
+    default: ""
+    description: Chat ID used when the tool call does not provide one
