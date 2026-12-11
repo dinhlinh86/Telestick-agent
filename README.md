@@ -31,6 +31,28 @@ plugins:
 
 Catalog writes use POSIX file locking, atomic replace, mode 0600 and deduplication by unique ID; full send IDs refresh. Corrupt catalogs are not overwritten. Persistence failure does not block incoming messages: metadata says `catalog_saved: false`. Catalogs store sticker metadata only, not users, messages or tokens. POSIX/Linux/macOS required for writes.
 
+## One-sticker automatic reply
+
+Enable only a trusted private chat using the supported config command:
+
+```sh
+hermes config set plugins.entries.telestick-agent.settings.auto_reply_chat_ids '["YOUR_TRUSTED_DM_ID"]'
+```
+
+The value must be a list, not a scalar. Automatic replies require a private human sender whose ID matches both raw chat and normalized source, plus a positive live gateway authorization decision. Missing authorization support fails closed. Groups/bots cannot trigger automatic sends.
+
+For opted-in authorized stickers, the supported hook result `action: skip` suppresses the LLM turn, including duplicates and failures. There is no assistant emoji fallback. Message identity prefers the raw Telegram message ID, then the normalized event ID. A mode-0600 reservation is locked, atomically replaced, and file/directory-synced before sending. Corrupt state is preserved and blocks sends. Timeouts, API failures and pending reservations never retry automatically: this is at-most-once, not guaranteed delivery. The transport refuses redirects. Keep each bot's catalog/state separate.
+
+## Same-set response selection
+
+For every authorized opted-in sticker, selection is restricted to its exact incoming `set_name`, never a fixed or unrelated pack. The 200 canonical emoji inputs have broad basic emotional, gesture, heart, greeting, celebration and comfort candidates (see `EMOJI_RESPONSES.json`). Variation selectors and skin tones normalize; ZWJ sequences remain intact. A different sticker with the same emoji is permitted. Both incoming file ID and unique ID are excluded from candidate replies. Avoid the latest reserved response when another choice exists.
+
+If the input emoji is unknown, set name is missing, or no suitable different sticker exists in that same set, send the original file ID once. This supersedes the previous skip-on-missing-target rule. No cross-set fallback and no LLM fallback.
+
+After private-human authorization and a durable message reservation, a missing/partial set is acquired with `getStickerSet`. Observed stickers alone never imply completeness. A separate `.sets.json` cache tracks complete fetches for 24 hours and failures/in-flight lookups for 5 minutes (Telegram retry-after extends this up to 24 hours); at most 256 set metadata entries are retained. Cache and reservation locks are released during network calls. Concurrent events use existing catalog entries or echo while a lookup is in flight. Metadata errors preserve the catalog; missing choices echo. The token comes only from the active process environment and redirects are refused. The explicit lookup tool safely populates records but does not itself certify the lazy cache; the first auto event can fetch once more.
+
+On-disk updates do not prove runtime reload. No restart is performed by this change; the running gateway must load the updated plugin at a separately approved reload.
+
 ## Tools
 
 - `telegram_lookup_sticker_set(set_name)`: `getStickerSet` with exact short name, safe catalog merge; no sends.

@@ -20,3 +20,7 @@ config_schema:
     type: list
     default: []
     description: Explicit chat allowlist for automatic persistence; hook runs before gateway authorization
+  auto_reply_chat_ids:
+    type: list
+    default: []
+    description: Explicit chat allowlist for one-time sticker echo replies; deduplicated by chat and message ID
